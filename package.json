@@ -1,0 +1,13 @@
+{
+  "name": "auditroom",
+  "private": true,
+  "type": "module",
+  "description": "The audit room: an attested enclave answers an auditor's questions about a release's source and history (README.md).",
+  "license": "MIT",
+  "dependencies": {
+    "@tinfoilsh/verifier": "1.2.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

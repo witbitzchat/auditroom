@@ -1,0 +1,12 @@
+{
+ "_": "The PUBLISHED audit-room images: an auditor and a vendor seal to a room, and a verifier accepts its transcript, only when its attestation's PCR0 is listed here. Each is rebuilt by the vendor's build enclave from its public commit (a passing `audit-room` release record) before it is added.",
+ "images": [
+  {
+   "pcr0": "521afed757a4d0ee38dbaa404703000777826bcb35722cb33dfb2e218ca874409975bcab10962f76a821ebba63c9bfcb",
+   "epoch": 1795469708,
+   "contextSha256": "cbe9ee3648b9d873219928f036b426c77d6da03fb26f7f793f2efd04c3143100",
+   "reproduced": { "by": "Witbitz build enclave ba6 (PCR0 f490096d…)", "commit": "c997935fa64aa5a45a1ad957920630e9e2a2a325", "rekorLogIndex": 4057925299 },
+   "added": "2026-11-23"
+  }
+ ]
+}
