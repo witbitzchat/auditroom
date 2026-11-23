@@ -42,6 +42,19 @@ Witbitz's log is written every five minutes (a head signed by a KMS key whose pr
 `vendors/witbitz.json` → `pushLogKey`. Rekor itself indexes every entry under that key, so `--complete` checks a copy of the log
 against Rekor alone, and an auditor checks that the room saw the whole log (`auditor/cli.mjs open --vendor`).
 
+## Rebuild the published image yourself
+
+Every image in `images.json` is rebuilt from this tree before it is listed. To check one, on an arm64 machine with Docker and
+`nitro-cli` 1.4.4 (Amazon Linux 2023):
+
+```
+SOURCE_DATE_EPOCH=<epoch from images.json> bash enclave/build-context.sh out witbitz   # → out/auditroom.tgz, its sha256 = contextSha256
+bash host/make-eif.sh out/auditroom.tgz <epoch>                                        # two fresh builds → the PCR0
+```
+
+The context needs Go (`GOTOOLCHAIN=go1.25.11`), Node and npm; everything it bundles is pinned by `package-lock.json`, the base image
+by digest, the Debian packages by a dated snapshot. Tests: `npm test`.
+
 ## An audit, step by step
 
 Three parties: the **auditor**, the **vendor** (whose code it is), and the **operator** of the host (today the vendor itself). The host

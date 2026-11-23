@@ -4,6 +4,9 @@
   "type": "module",
   "description": "The audit room: an attested enclave answers an auditor's questions about a release's source and history (README.md).",
   "license": "MIT",
+  "scripts": {
+    "test": "node --test --test-timeout=120000 test/*.test.mjs"
+  },
   "dependencies": {
     "@tinfoilsh/verifier": "1.2.1"
   },
