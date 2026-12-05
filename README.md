@@ -1,25 +1,25 @@
 # Audit Room
 
 An auditor asks questions of an attested enclave that holds a vendor's source and git history, and gets answers bound to the exact
-release they are auditing — instead of the vendor publishing its code. Design: Witbitz's `docs/audit-room-product.md` (the product)
-and `docs/attested-audit.md` § 11 (Witbitz as the first vendor). Witbitz is the only vendor today.
+release they are auditing — instead of the vendor publishing its code. Witbitz is its first and, today, only vendor. This README is
+the whole description; the code is the reference.
 
 ## Separable
 
-This directory imports nothing from the rest of the repository (`test/noImports.test.mjs` holds it): shared pieces — the Rekor
-client, attestation and provenance checks — are COPIED in, with a line naming where from. It can move to its own repository
-unchanged. Witbitz uses it like any vendor would, through `vendor/`.
+It began as a directory of Witbitz's own repository and imports nothing from it (`test/noImports.test.mjs` holds that): shared
+pieces — the Rekor client, attestation and provenance checks — are COPIED in, each with a line naming where from. Witbitz uses it
+like any vendor would, through `vendor/`.
 
 ## Pieces
 
 | piece | where | status |
 |---|---|---|
 | the push log — every move of the vendor's main branch, signed and in Rekor | `lib/pushlog.mjs`, `vendor/pushlog.mjs`, `verify/pushlog.mjs` | live for Witbitz (2026-11-23) |
-| custody — a complete git bundle of the vendor's branch, sealed to the audit image | `vendor/deposit.mjs` | building |
+| custody — a complete git bundle of the vendor's branch (every logged head kept), sealed to the room's attested key | `vendor/cli.mjs deposit` | built |
 | the session — verify the release (Nitro → build enclave → Rekor), prove the history (every object re-hashed; the release commit's archive = the built bytes), the auditor's rules, the planted-instruction scan, the vendor's signed filter, the quote limit, the agent, a signed transcript | `lib/` | built, tested |
 | the model route — Tinfoil, its attestation verified and TLS pinned to the attested key | `lib/model.mjs` | built, verified live |
-| the enclave runtime — attestation, egress (Tinfoil + KMS only), the auditor's and vendor's channels | `enclave/` | building |
-| the verifier — checks a transcript or report offline | `lib/verifyTranscript.mjs`, `verify/` | core built |
+| the enclave runtime — attestation, egress (Tinfoil only), the auditor's and vendor's channels | `enclave/`, `host/` | live: first attested run 2026-11-23 |
+| the verifier — a transcript, a report, the reports log, the push log's completeness | `auditor/cli.mjs open`, `verify/` | built |
 
 ## The push log
 
@@ -35,7 +35,7 @@ JSONL line per move:
 `prevLine` chains the lines; `ff: false` marks a rewritten branch (logged, never hidden). Check one:
 
 ```
-node auditroom/verify/pushlog.mjs --log <log.jsonl | https URL> --key <vendor public key PEM> [--commit <sha> --git-dir <clone>]
+node verify/pushlog.mjs --log <log.jsonl | https URL> --key <vendor public key PEM> [--commit <sha> --git-dir <clone>]
 ```
 
 Witbitz's log is written every five minutes (a head signed by a KMS key whose private half never leaves KMS); its public key is
@@ -77,10 +77,9 @@ is trusted with nothing: every message that matters is sealed to the room's atte
 11. **Auditor:** `node auditor/cli.mjs open --box … --key me/auditor.key.pem --images images.json --vendor vendors/<vendor>.json` — the
     attestation, the signature, the trusted keys, and that the room saw the whole push log, all checked.
 
-## Decisions (decided by the agent, 2026-11-23 — the owner may change any of them)
+## Decisions (2026-11-23)
 
-The owner, 2026-11-23: "take it from start to finish (without other companies). Don't ask me for approves." The four questions the
-design left open, each answered with a conservative default that is easy to change:
+The questions the design left open, each answered with a conservative default that is easy to change:
 
 1. **The leak policy (Witbitz's setting).** Tools answer with locations, counts and hashes — never code — by default. Quoted code is
    capped at **20 lines per answer and 200 distinct lines per run**; every quoted line is counted in the signed transcript. Witbitz's
@@ -92,3 +91,6 @@ design left open, each answered with a conservative default that is easy to chan
    the audit enclave's signing key — never a key of Witbitz's other systems), its own IAM role and host, in Witbitz's AWS account.
    It moves to its own account when a second vendor joins.
 4. **The name.** "Audit Room" (working name); type identifiers `urn:auditroom:…`.
+5. **The model route: Tinfoil, directly** (2026-11-24). The model is the one party outside the room that sees
+   code, so it is reached only on a route whose hardware evidence the room verifies itself (lib/model.mjs). Not TrustedRouter: its
+   confidential route ends at Tinfoil too, so it would add a second party (its TDX gateway) in front of the same model.
